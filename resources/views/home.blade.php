@@ -127,8 +127,10 @@
                     <p class="text-sm text-[var(--color-bark-light)] mb-5">
                         @if($species === \App\Enums\Species::MorillesBlondes)
                             Forêts feuillues de piémont, sols calcaires, 180–420m d'altitude.
-                        @else
+                        @elseif($species === \App\Enums\Species::MorillesConiques)
                             Forêts de résineux d'altitude, sols siliceux, 420–900m d'altitude.
+                        @elseif($species === \App\Enums\Species::Cepes)
+                            Hêtraies, chênaies et forêts mixtes, sols acides, 200–1100m. Été-automne.
                         @endif
                     </p>
                     <form action="{{ route('maps.store') }}" method="POST">

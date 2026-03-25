@@ -47,12 +47,18 @@ WEIGHTS = {
         'geology': 0.30,
         'altitude': 0.35,
     },
+    'cepes': {
+        'forest': 0.40,
+        'geology': 0.35,
+        'altitude': 0.25,
+    },
 }
 
 # Lisière (forest edge) bonus per species
 LISIERE_BONUS = {
     'morilles_blondes': 0.10,
     'morilles_coniques': 0.08,
+    'cepes': 0.12,  # cèpes love forest edges and clearings
 }
 LISIERE_BUFFER_M = 100  # Buffer distance for edge detection (meters)
 
@@ -70,6 +76,12 @@ FAVORABLE_TREES = {
         'moderate': ['mélèze', 'meleze', 'résineux', 'resineux',
                      'conifère', 'conifere'],
     },
+    'cepes': {
+        'excellent': ['hêtre', 'hetre', 'chêne', 'chene', 'châtaignier', 'chataignier'],
+        'good': ['épicéa', 'epicea', 'sapin', 'pin'],
+        'moderate': ['feuillu', 'feuillus', 'mixte', 'mélangé', 'melange',
+                     'résineux', 'resineux', 'bouleau'],
+    },
 }
 
 # Keywords identifying the "other" forest type (for edge detection)
@@ -79,6 +91,9 @@ OPPOSITE_FOREST = {
     'morilles_coniques': ['frene', 'frêne', 'orme', 'noisetier', 'feuillu', 'feuillus',
                           'chêne', 'chene', 'hêtre', 'hetre', 'érable', 'erable',
                           'charme', 'peuplier', 'noyer', 'tilleul'],
+    'cepes': ['sapin', 'épicéa', 'epicea', 'pin', 'résineux', 'resineux',
+              'conifère', 'conifere', 'feuillu', 'feuillus', 'chêne', 'chene',
+              'hêtre', 'hetre'],
 }
 
 # Favorable geology keywords per morel species
@@ -93,12 +108,18 @@ FAVORABLE_GEOLOGY = {
         'good': ['schiste', 'siliceux'],
         'moderate': ['volcanique', 'porphyre', 'migmatite'],
     },
+    'cepes': {
+        'excellent': ['grès', 'gres', 'granite', 'granit', 'gneiss'],
+        'good': ['schiste', 'siliceux', 'colluvion'],
+        'moderate': ['volcanique', 'porphyre', 'migmatite'],
+    },
 }
 
 # Altitude ranges (meters)
 ALTITUDE_RANGES = {
     'morilles_blondes': (180, 420),
     'morilles_coniques': (420, 900),
+    'cepes': (200, 1100),
 }
 
 
@@ -223,6 +244,64 @@ def compute_lisiere_bonus(result, forest_gdf, species):
     return result
 
 
+def compute_altitude_scores(result, altitude_data, species):
+    """Score each polygon by its mean altitude from the DEM raster.
+
+    Returns a Series of scores (0-1) for each polygon.
+    Score is 1.0 at the center of the ideal altitude range,
+    decreasing linearly to 0 outside a buffer zone.
+    """
+    import rasterio
+
+    alt_min, alt_max = ALTITUDE_RANGES[species]
+    raster, transform, raster_crs = altitude_data
+
+    # Reproject polygons to raster CRS if needed
+    result_reproj = result.to_crs(raster_crs)
+
+    scores = np.zeros(len(result))
+    center = (alt_min + alt_max) / 2
+    half_range = (alt_max - alt_min) / 2
+    buffer_m = 150  # tolerance outside optimal range
+
+    for i, geom in enumerate(result_reproj.geometry):
+        try:
+            # Get the raster window for this polygon's bounding box
+            window = rasterio.windows.from_bounds(*geom.bounds, transform)
+            row_off = max(0, int(window.row_off))
+            row_end = min(raster.shape[0], int(window.row_off + window.height))
+            col_off = max(0, int(window.col_off))
+            col_end = min(raster.shape[1], int(window.col_off + window.width))
+
+            if row_off >= row_end or col_off >= col_end:
+                scores[i] = 0.5
+                continue
+
+            patch = raster[row_off:row_end, col_off:col_end]
+            valid = patch[(patch != -9999) & (patch > -100)]
+
+            if len(valid) == 0:
+                scores[i] = 0.5
+                continue
+
+            mean_alt = float(np.mean(valid))
+
+            if alt_min <= mean_alt <= alt_max:
+                # Peak at center, minimum 0.5 at edges of range
+                scores[i] = 1.0 - abs(mean_alt - center) / half_range * 0.5
+            elif mean_alt < alt_min:
+                dist = alt_min - mean_alt
+                scores[i] = max(0, 1.0 - dist / buffer_m) * 0.5
+            else:
+                dist = mean_alt - alt_max
+                scores[i] = max(0, 1.0 - dist / buffer_m) * 0.5
+
+        except Exception:
+            scores[i] = 0.5
+
+    return scores
+
+
 def compute_scores(species, boundaries, forest, geology, altitude=None):
     """Compute probability scores using spatial overlay."""
 
@@ -297,8 +376,14 @@ def compute_scores(species, boundaries, forest, geology, altitude=None):
     result['area'] = result.geometry.area
     result = result[result['area'] > 50000].copy()  # >50000 m² (5 ha)
 
-    # Step 5: Altitude score (neutral without DEM data)
-    result['altitude_score'] = 0.5
+    # Step 5: Altitude score
+    if altitude is not None:
+        print("  Computing altitude scores from DEM...", flush=True)
+        result['altitude_score'] = compute_altitude_scores(result, altitude, species)
+        alt_used = result['altitude_score'].mean()
+        print(f"  Altitude scoring done (mean score: {alt_used:.2f})", flush=True)
+    else:
+        result['altitude_score'] = 0.5  # neutral without DEM
 
     # Step 6: Compute weighted final score
     w = weights

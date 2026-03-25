@@ -17,6 +17,11 @@ return [
             'color' => '#8B5CF6',
             'gradient' => ['#F5F3FF', '#C4B5FD', '#8B5CF6', '#6D28D9', '#4C1D95'],
         ],
+        'cepes' => [
+            'label' => 'Cèpes',
+            'color' => '#92400E',
+            'gradient' => ['#FFFBEB', '#FDE68A', '#D97706', '#92400E', '#451A03'],
+        ],
     ],
 
     'geo_file_types' => [

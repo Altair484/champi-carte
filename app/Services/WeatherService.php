@@ -163,7 +163,15 @@ class WeatherService
         $avgMinTemp = round($avgMinTemp, 1);
         $precip7d = round($precip7d, 1);
 
-        if ($species === Species::MorillesConiques) {
+        if ($species === Species::Cepes) {
+            $soilMinIdeal = 15;
+            $soilMinOk = 13;
+            $nightMinIdeal = 10;
+            $nightMinOk = 8;
+            $rainMinIdeal = 40;
+            $rainMinOk = 30;
+            $speciesName = 'cèpes';
+        } elseif ($species === Species::MorillesConiques) {
             $soilMinIdeal = 7;
             $soilMinOk = 5;
             $nightMinIdeal = 4;
@@ -187,6 +195,26 @@ class WeatherService
         $nightsOk = $avgMinTemp >= $nightMinOk;
         $rainIdeal = $precip7d >= $rainMinIdeal;
         $rainSufficient = $precip7d >= $rainMinOk;
+
+        // Special checks for cèpes
+        $currentMonth = (int) date('n');
+        if ($species === Species::Cepes && $currentMonth < 6) {
+            return [
+                'label' => 'Hors saison',
+                'color' => 'gray',
+                'detail' => "La saison des cèpes commence en juin au plus tôt, généralement fin août. Sol actuel : {$avgSoilTemp}°C.",
+                'action' => 'Les cèpes sont des champignons d\'été-automne. Revenez à partir de fin août.',
+            ];
+        }
+
+        if ($species === Species::Cepes && $avgSoilTemp > 20) {
+            return [
+                'label' => 'Sol trop chaud',
+                'color' => 'orange',
+                'detail' => "Sol à {$avgSoilTemp}°C (max 20°C pour les {$speciesName}). Il faut attendre un refroidissement.",
+                'action' => 'Les cèpes ne fructifient pas quand le sol est trop chaud, même après la pluie. Attendez les premières nuits fraîches d\'automne.',
+            ];
+        }
 
         if ($soilIdeal && $nightsIdeal && $rainIdeal) {
             return [

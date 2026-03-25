@@ -12,7 +12,7 @@ import traceback
 
 def parse_args():
     parser = argparse.ArgumentParser(description='Generate morel probability map')
-    parser.add_argument('--species', required=True, choices=['morilles_blondes', 'morilles_coniques'])
+    parser.add_argument('--species', required=True, choices=['morilles_blondes', 'morilles_coniques', 'cepes'])
     parser.add_argument('--boundaries', required=True, help='Path to departmental boundaries file')
     parser.add_argument('--forest', required=True, help='Path to forest types file')
     parser.add_argument('--geology', required=True, help='Path to geology file')

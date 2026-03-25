@@ -22,3 +22,14 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+
+# Geodata (downloaded from public portals, not in repo)
+/storage/app/private/geodata/
+/storage/app/private/downloads/
+
+# Generated maps
+/storage/app/public/maps/

@@ -30,6 +30,14 @@ SPECIES_TIPS = {
         'exposure': 'Versants nord et est, zones ombragées et fraîches.',
         'weather': 'Après la fonte des neiges, quand le sol atteint 8-10°C.',
     },
+    'cepes': {
+        'where': 'Lisières, clairières, bords de chemins moussus. Souvent en groupes.',
+        'how': 'Regardez sous les feuilles mortes dans les sous-bois aérés. Les cèpes poussent souvent en rond ou en ligne.',
+        'indicators': 'Amanites tue-mouches (rouge à points blancs) = même habitat mycorhizien.',
+        'soil': 'Sol acide, bien drainé, pas trop humide. Humus forestier.',
+        'exposure': 'Versants ombragés, sous-bois lumineux avec trouées.',
+        'weather': '30-50mm de forte pluie puis refroidissement à ~15°C. Sortie 12 jours après le choc.',
+    },
 }
 
 
@@ -158,51 +166,81 @@ def generate_folium_map(scored_grid, boundaries, species, color, output_path):
     )
     geojson_layer.add_to(m)
 
-    # JavaScript: bind popups, remove any marker pins, add opacity slider
+    # JavaScript: bind popups, remove markers, add opacity + score filter controls
     custom_js = '''
     <script>
     document.addEventListener('DOMContentLoaded', function() {
         setTimeout(function() {
-            // Find Leaflet map
             var map;
             for (var k in window) {
                 try { if (window[k] && window[k]._leaflet_id && window[k].getCenter) { map = window[k]; break; } } catch(e) {}
             }
             if (!map) return;
 
-            // Track scored layers for opacity control
             var scoredLayers = [];
+            var currentOpacity = 0.55;
+            var currentMinScore = 0;
 
             map.eachLayer(function(layer) {
-                // Bind popups on polygons with _popup property
                 if (layer.feature && layer.feature.properties && layer.feature.properties._popup) {
                     layer.bindPopup(layer.feature.properties._popup, {maxWidth: 300});
                     scoredLayers.push(layer);
                 }
-                // Remove any marker pins (blue pins from Folium)
                 if (layer instanceof L.Marker) {
                     map.removeLayer(layer);
                 }
             });
 
-            // Build opacity slider control
-            var slider = L.control({position: 'bottomleft'});
-            slider.onAdd = function() {
+            function applyFilters() {
+                scoredLayers.forEach(function(layer) {
+                    var score = layer.feature.properties.score || 0;
+                    if (score < currentMinScore) {
+                        layer.setStyle({fillOpacity: 0, opacity: 0});
+                    } else {
+                        layer.setStyle({fillOpacity: currentOpacity, opacity: currentOpacity});
+                    }
+                });
+            }
+
+            // Control panel
+            var panel = L.control({position: 'bottomleft'});
+            panel.onAdd = function() {
                 var div = L.DomUtil.create('div', 'leaflet-control');
-                div.style.cssText = 'background:white; padding:10px 14px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.2); font-family:-apple-system,sans-serif; font-size:12px; min-width:160px;';
-                div.innerHTML = '<label style="display:block;margin-bottom:4px;color:#374151;font-weight:600;">Opacité</label>' +
-                    '<input type="range" min="0" max="100" value="55" id="opacity-slider" style="width:100%;cursor:pointer;">' +
-                    '<div style="display:flex;justify-content:space-between;color:#9CA3AF;font-size:10px;margin-top:2px;"><span>Transparent</span><span>Opaque</span></div>';
+                div.style.cssText = 'background:white;padding:12px 16px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,0.2);font-family:-apple-system,sans-serif;font-size:12px;min-width:180px;';
+                div.innerHTML =
+                    '<div style="margin-bottom:10px;">' +
+                        '<label style="display:flex;justify-content:space-between;margin-bottom:4px;color:#374151;font-weight:600;">' +
+                            '<span>Score minimum</span><span id="score-val" style="font-family:monospace;color:#92400E;">0%</span>' +
+                        '</label>' +
+                        '<input type="range" min="0" max="100" value="0" step="10" id="score-slider" ' +
+                            'style="width:100%;cursor:pointer;accent-color:#92400E;">' +
+                        '<div style="display:flex;justify-content:space-between;color:#9CA3AF;font-size:9px;margin-top:2px;">' +
+                            '<span>Tout</span><span>Top spots</span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div>' +
+                        '<label style="display:flex;justify-content:space-between;margin-bottom:4px;color:#374151;font-weight:600;">' +
+                            '<span>Opacité</span><span id="opacity-val" style="font-family:monospace;color:#6B7280;">55%</span>' +
+                        '</label>' +
+                        '<input type="range" min="0" max="100" value="55" id="opacity-slider" ' +
+                            'style="width:100%;cursor:pointer;">' +
+                    '</div>';
                 L.DomEvent.disableClickPropagation(div);
+                L.DomEvent.disableScrollPropagation(div);
                 return div;
             };
-            slider.addTo(map);
+            panel.addTo(map);
+
+            document.getElementById('score-slider').addEventListener('input', function() {
+                currentMinScore = this.value / 100;
+                document.getElementById('score-val').textContent = this.value + '%';
+                applyFilters();
+            });
 
             document.getElementById('opacity-slider').addEventListener('input', function() {
-                var opacity = this.value / 100;
-                scoredLayers.forEach(function(layer) {
-                    layer.setStyle({fillOpacity: opacity});
-                });
+                currentOpacity = this.value / 100;
+                document.getElementById('opacity-val').textContent = this.value + '%';
+                applyFilters();
             });
 
         }, 500);

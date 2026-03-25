@@ -188,6 +188,15 @@
                         'weather' => 'Après la fonte des neiges, quand le sol atteint 8-10°C. Plus tardives que les blondes (avril-mai en altitude).',
                         'exposure' => 'Versants nord et est, zones ombragées et fraîches.',
                     ],
+                    'cepes' => [
+                        'icon' => '🍂',
+                        'trees' => 'Hêtre, chêne, épicéa, pin sylvestre — les cèpes forment des mycorhizes avec ces arbres.',
+                        'where' => 'Lisières, clairières, bords de chemins mousus. Souvent en groupes dans les sous-bois aérés et lumineux.',
+                        'indicators' => 'Amanites tue-mouches (rouge à points blancs) = même habitat mycorhizien que les cèpes.',
+                        'edge' => 'Les forêts mixtes hêtre-épicéa des Vosges (Champ du Feu, Donon, Ballon d\'Alsace) sont des spots de prédilection.',
+                        'weather' => '30-50mm de forte pluie ("choc thermo-hydrique") suivi d\'un refroidissement à ~15°C. Les cèpes sortent 12 jours après.',
+                        'exposure' => 'Versants ombragés et frais. Sol acide, bien drainé, pas trop humide.',
+                    ],
                 ];
                 $tip = $tips[$mapGeneration->species->value] ?? $tips['morilles_blondes'];
             @endphp

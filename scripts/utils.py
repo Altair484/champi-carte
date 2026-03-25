@@ -46,11 +46,13 @@ def load_and_clip(filepath, boundaries, layer_name, encoding=None):
 SPECIES_LABELS = {
     'morilles_blondes': 'Morilles blondes (Morchella esculenta)',
     'morilles_coniques': 'Morilles coniques (Morchella elata)',
+    'cepes': 'Cèpes (Boletus edulis)',
 }
 
 SPECIES_GRADIENTS = {
     'morilles_blondes': ['#FFF7ED', '#FDBA74', '#F97316', '#C2410C', '#7C2D12'],
     'morilles_coniques': ['#F5F3FF', '#C4B5FD', '#8B5CF6', '#6D28D9', '#4C1D95'],
+    'cepes': ['#FFFBEB', '#FDE68A', '#D97706', '#92400E', '#451A03'],
 }
 
 
